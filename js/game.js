@@ -133,8 +133,18 @@ function countConnectedBeacons() {
   return visited.size;
 }
 
-function setSelectedBeacon(label) {
-  selectedBeaconEl.textContent = label || "NONE";
+function setSelectedBeacon(beaconOrLabel) {
+  let label = "NONE";
+  if (typeof beaconOrLabel === "string") {
+    label = beaconOrLabel;
+    for (const b of beacons) b.selected = b.label === label;
+  } else if (beaconOrLabel) {
+    label = beaconOrLabel.label;
+    for (const b of beacons) b.selected = b.id === beaconOrLabel.id;
+  } else {
+    for (const b of beacons) b.selected = false;
+  }
+  selectedBeaconEl.textContent = label;
 }
 
 function updateHud() {
@@ -473,12 +483,14 @@ canvas.addEventListener("click", (event) => {
 
   for (const b of beacons) {
     if (Math.hypot(mx - b.x, my - b.y) <= b.radius + 8) {
-      setSelectedBeacon(b.label);
+      setSelectedBeacon(b);
       if (b.type === "source") {
         emitPulse();
+      } else if (b.type === "target") {
+        setStatus(b.getDetails());
       } else {
         const msg = b.interact();
-        if (msg) setStatus(msg);
+        if (msg) setStatus(`${msg} (${b.active ? "ACTIVE" : "INACTIVE"})`);
         updateHud();
       }
       break;

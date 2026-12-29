@@ -13,8 +13,25 @@ export class Beacon {
     this.next = [...(data.next || [])];
     this.activeRouteIndex = data.activeRouteIndex ?? 0;
     this.ruleIndex = data.ruleIndex ?? 0;
+    this.active = data.active !== false;
+    this.selected = false;
     this.pulseFlash = 0;
     this.animTime = 0;
+  }
+
+  getDetails() {
+    const status = this.active ? "ACTIVE" : "INACTIVE";
+    if (this.type === "source") {
+      return `SRC emits ${SIGNAL_TYPES[this.signalType].symbol} (${SIGNAL_TYPES[this.signalType].label}) · ${status}`;
+    }
+    if (this.type === "target") {
+      return `TGT requires ${SIGNAL_TYPES[this.accepts].symbol} (${SIGNAL_TYPES[this.accepts].label}) · ${status}`;
+    }
+    if (this.type === "converter") {
+      const rule = this.getConversionRule();
+      return `${this.label} converts ${rule.label} · ${status}`;
+    }
+    return `${this.label} routes → ${this.getActiveNextId()} · ${status}`;
   }
 
   getActiveNextId() {
@@ -95,9 +112,21 @@ export class Beacon {
       ctx.restore();
     }
 
+    // Selection ring feedback
+    if (this.selected) {
+      ctx.save();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 11, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = stroke;
-    ctx.fillStyle = fill;
+    ctx.strokeStyle = this.active ? stroke : "#475569";
+    ctx.fillStyle = this.active ? fill : "#0a0f1a";
 
     ctx.beginPath();
     if (this.type === "source") {
@@ -151,6 +180,17 @@ export class Beacon {
       ctx.fillStyle = "#94a3b8";
       ctx.fillText(`→ ${this.getActiveNextId()}`, 0, 10);
     }
+
+    // Subtle active/inactive LED indicator dot
+    ctx.beginPath();
+    ctx.arc(this.radius - 6, -this.radius + 6, 3.2, 0, Math.PI * 2);
+    if (this.active) {
+      const blink = 0.65 + 0.35 * Math.sin(this.animTime * 4.5);
+      ctx.fillStyle = `rgba(16, 185, 129, ${blink})`;
+    } else {
+      ctx.fillStyle = "#475569";
+    }
+    ctx.fill();
 
     ctx.restore();
   }
