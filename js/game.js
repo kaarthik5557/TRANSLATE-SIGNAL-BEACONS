@@ -122,6 +122,43 @@ function formatTime(seconds) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function validateActiveRoute() {
+  const visited = new Set();
+  const pathIds = [];
+  let current = beaconMap.get("SRC");
+  let signal = current ? current.signalType : null;
+
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    pathIds.push(current.id);
+
+    if (current.type === "target") {
+      if (signal === current.accepts) {
+        return { valid: true, reason: "Route valid: ready to transmit.", pathIds, finalSignal: signal };
+      }
+      return {
+        valid: false,
+        reason: `Route invalid: ${SIGNAL_TYPES[signal].symbol} reaches TGT (needs ${SIGNAL_TYPES[current.accepts].symbol}).`,
+        pathIds,
+        finalSignal: signal,
+      };
+    }
+
+    if (current.type === "converter") {
+      const res = current.convertSignal(signal);
+      if (!res.ok) {
+        return { valid: false, reason: `Route blocked: ${res.reason}`, pathIds, finalSignal: signal };
+      }
+      signal = res.outputType;
+    }
+
+    const nextId = current.getActiveNextId();
+    current = nextId ? beaconMap.get(nextId) : null;
+  }
+
+  return { valid: false, reason: "Route incomplete: does not reach TGT.", pathIds, finalSignal: signal };
+}
+
 function countConnectedBeacons() {
   const visited = new Set();
   let current = beaconMap.get("SRC");
@@ -319,6 +356,10 @@ function update(dt) {
 }
 
 function drawPaths() {
+  const routeStatus = validateActiveRoute();
+  const activeColor = routeStatus.valid ? "rgba(16, 185, 129, 0.7)" : "rgba(245, 158, 11, 0.55)";
+  const flowColor = routeStatus.valid ? "rgba(167, 243, 208, 0.75)" : "rgba(253, 230, 138, 0.65)";
+
   for (const b of beacons) {
     for (const nextId of b.next) {
       const target = beaconMap.get(nextId);
@@ -332,14 +373,14 @@ function drawPaths() {
 
       if (isActive) {
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.strokeStyle = activeColor;
         ctx.stroke();
 
         // Subtle animated flow indicator along active path
         ctx.setLineDash([8, 14]);
         ctx.lineDashOffset = -visualTime * 28;
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
+        ctx.strokeStyle = flowColor;
         ctx.stroke();
       } else {
         ctx.lineWidth = 1.5;
@@ -497,7 +538,8 @@ canvas.addEventListener("click", (event) => {
         setStatus(b.getDetails());
       } else {
         const msg = b.interact();
-        if (msg) setStatus(`${msg} (${b.active ? "ACTIVE" : "INACTIVE"})`);
+        const route = validateActiveRoute();
+        if (msg) setStatus(`${msg} ${route.reason}`);
         updateHud();
       }
       break;
