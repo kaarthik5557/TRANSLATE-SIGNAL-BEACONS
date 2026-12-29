@@ -33,6 +33,7 @@ let pulsesLeft = 0;
 let stability = 0;
 let delivered = 0;
 let lastFrameTime = 0;
+let visualTime = 0;
 
 function initLevel(levelIndex = 0) {
   level = LEVELS[levelIndex];
@@ -234,10 +235,24 @@ function drawPaths() {
       ctx.beginPath();
       ctx.moveTo(b.x, b.y);
       ctx.lineTo(target.x, target.y);
-      ctx.lineWidth = isActive ? 3 : 1.5;
-      ctx.strokeStyle = isActive ? "rgba(56, 189, 248, 0.55)" : "rgba(100, 116, 139, 0.25)";
-      if (!isActive) ctx.setLineDash([6, 6]);
-      ctx.stroke();
+
+      if (isActive) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.stroke();
+
+        // Subtle animated flow indicator along active path
+        ctx.setLineDash([8, 14]);
+        ctx.lineDashOffset = -visualTime * 28;
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.55)";
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "rgba(100, 116, 139, 0.22)";
+        ctx.setLineDash([6, 6]);
+        ctx.stroke();
+      }
       ctx.restore();
     }
   }
@@ -246,9 +261,23 @@ function drawPaths() {
 function draw() {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  // Subtle background grid
+  // Calm puzzle-room radial backdrop
+  const bgGrad = ctx.createRadialGradient(
+    CANVAS_WIDTH / 2,
+    CANVAS_HEIGHT / 2,
+    60,
+    CANVAS_WIDTH / 2,
+    CANVAS_HEIGHT / 2,
+    CANVAS_WIDTH * 0.65
+  );
+  bgGrad.addColorStop(0, "#0b1322");
+  bgGrad.addColorStop(1, "#050911");
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+  // Subtle telemetry grid
   ctx.save();
-  ctx.strokeStyle = "rgba(30, 41, 59, 0.45)";
+  ctx.strokeStyle = "rgba(30, 41, 59, 0.35)";
   ctx.lineWidth = 1;
   for (let x = 0; x <= CANVAS_WIDTH; x += 40) {
     ctx.beginPath();
@@ -266,7 +295,7 @@ function draw() {
 
   // Sector label
   ctx.save();
-  ctx.fillStyle = "rgba(148, 163, 184, 0.85)";
+  ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
   ctx.font = "700 12px Segoe UI, sans-serif";
   ctx.fillText(level.name, 18, 26);
   ctx.restore();
@@ -282,6 +311,7 @@ function loop(timestamp) {
   if (!lastFrameTime) lastFrameTime = timestamp;
   const dt = Math.min(0.05, (timestamp - lastFrameTime) / 1000);
   lastFrameTime = timestamp;
+  visualTime += dt;
 
   update(dt);
   draw();

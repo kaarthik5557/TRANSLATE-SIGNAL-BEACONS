@@ -14,6 +14,7 @@ export class Beacon {
     this.activeRouteIndex = data.activeRouteIndex ?? 0;
     this.ruleIndex = data.ruleIndex ?? 0;
     this.pulseFlash = 0;
+    this.animTime = 0;
   }
 
   getActiveNextId() {
@@ -41,6 +42,7 @@ export class Beacon {
   }
 
   update(dt) {
+    this.animTime += dt;
     if (this.pulseFlash > 0) {
       this.pulseFlash = Math.max(0, this.pulseFlash - dt * 2.8);
     }
@@ -66,9 +68,31 @@ export class Beacon {
 
     if (flashAlpha > 0) {
       ctx.beginPath();
-      ctx.arc(0, 0, this.radius + 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, this.radius + 12, 0, Math.PI * 2);
       ctx.fillStyle = `rgba(56, 189, 248, ${flashAlpha})`;
       ctx.fill();
+    }
+
+    // Subtle ambient ring for source and target
+    if (this.type === "source") {
+      ctx.save();
+      ctx.rotate(this.animTime * 0.45);
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = `${stroke}66`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 7, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.type === "target") {
+      const breathe = 1 + Math.sin(this.animTime * 2.4) * 0.06;
+      ctx.save();
+      ctx.strokeStyle = `${stroke}44`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, (this.radius + 7) * breathe, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     ctx.lineWidth = 2.5;
@@ -173,15 +197,23 @@ export class SignalPulse {
   draw(ctx) {
     const info = SIGNAL_TYPES[this.signalType];
     ctx.save();
+
+    // Subtle motion glow
+    const grad = ctx.createRadialGradient(this.x, this.y, 1, this.x, this.y, this.radius + 8);
+    grad.addColorStop(0, `${info.color}88`);
+    grad.addColorStop(1, `${info.color}00`);
     ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius + 4, 0, Math.PI * 2);
-    ctx.fillStyle = `${info.color}33`;
+    ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fillStyle = info.color;
     ctx.fill();
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 1;
+    ctx.stroke();
 
     ctx.fillStyle = "#04111d";
     ctx.font = "800 10px Segoe UI, sans-serif";
@@ -209,20 +241,31 @@ export class InterferenceZone {
 
   draw(ctx) {
     ctx.save();
-    const pulse = 1 + Math.sin(this.time * 3) * 0.05;
+    const pulse = 1 + Math.sin(this.time * 2.5) * 0.04;
+    const grad = ctx.createRadialGradient(this.x, this.y, 4, this.x, this.y, this.radius * pulse);
+    grad.addColorStop(0, "rgba(239, 68, 68, 0.22)");
+    grad.addColorStop(1, "rgba(239, 68, 68, 0.03)");
+
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.radius * pulse, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(239, 68, 68, 0.12)";
+    ctx.fillStyle = grad;
     ctx.fill();
-    ctx.setLineDash([5, 5]);
-    ctx.strokeStyle = "rgba(239, 68, 68, 0.55)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
 
-    ctx.fillStyle = "rgba(248, 113, 113, 0.85)";
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.time * 0.35);
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.6)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = "rgba(248, 113, 113, 0.9)";
     ctx.font = "700 10px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(this.label, this.x, this.y - this.radius - 6);
+    ctx.fillText(this.label, this.x, this.y - this.radius - 7);
     ctx.restore();
   }
 }
@@ -264,7 +307,23 @@ export class MovingBlocker {
 
   draw(ctx) {
     ctx.save();
-    ctx.fillStyle = "#ef4444";
+
+    // Subtle track rail showing oscillation range
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    if (this.axis === "x") {
+      ctx.moveTo(this.baseX - this.range, this.baseY);
+      ctx.lineTo(this.baseX + this.range, this.baseY);
+    } else {
+      ctx.moveTo(this.baseX, this.baseY - this.range);
+      ctx.lineTo(this.baseX, this.baseY + this.range);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = "#dc2626";
     ctx.strokeStyle = "#fca5a5";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
