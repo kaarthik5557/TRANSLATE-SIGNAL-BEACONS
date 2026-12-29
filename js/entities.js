@@ -46,6 +46,21 @@ export class Beacon {
     return CONVERSION_RULES[this.ruleIndex % CONVERSION_RULES.length];
   }
 
+  convertSignal(inputType) {
+    if (this.type !== "converter" || !this.active) {
+      return { ok: false, outputType: null, reason: `${this.label} is inactive.` };
+    }
+    const rule = this.getConversionRule();
+    if (inputType !== rule.from) {
+      return {
+        ok: false,
+        outputType: null,
+        reason: `${this.label} (${rule.label}) rejected ${SIGNAL_TYPES[inputType].symbol}.`,
+      };
+    }
+    return { ok: true, outputType: rule.to, reason: null };
+  }
+
   interact() {
     if (this.type === "relay") {
       this.activeRouteIndex = (this.activeRouteIndex + 1) % this.next.length;
@@ -174,8 +189,16 @@ export class Beacon {
       ctx.fillStyle = SIGNAL_TYPES[this.accepts].color;
       ctx.fillText(`REQ ${SIGNAL_TYPES[this.accepts].symbol}`, 0, 10);
     } else if (this.type === "converter") {
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillText(this.getConversionRule().label, 0, 10);
+      const rule = this.getConversionRule();
+      const inColor = SIGNAL_TYPES[rule.from].color;
+      const outColor = SIGNAL_TYPES[rule.to].color;
+      ctx.font = "800 11px Segoe UI, sans-serif";
+      ctx.fillStyle = inColor;
+      ctx.fillText(SIGNAL_TYPES[rule.from].symbol, -11, 10);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("→", 0, 10);
+      ctx.fillStyle = outColor;
+      ctx.fillText(SIGNAL_TYPES[rule.to].symbol, 11, 10);
     } else if (this.type === "relay") {
       ctx.fillStyle = "#94a3b8";
       ctx.fillText(`→ ${this.getActiveNextId()}`, 0, 10);

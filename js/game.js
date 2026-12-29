@@ -251,10 +251,10 @@ function handlePulseArrival(pulse) {
   }
 
   if (beacon.type === "converter") {
-    const rule = beacon.getConversionRule();
-    if (pulse.signalType !== rule.from) {
+    const result = beacon.convertSignal(pulse.signalType);
+    if (!result.ok) {
       pulse.stop();
-      damageStability(`${beacon.label} (${rule.label}) rejected ${SIGNAL_TYPES[pulse.signalType].symbol}.`);
+      damageStability(result.reason);
       return;
     }
     score += 25;
@@ -265,7 +265,7 @@ function handlePulseArrival(pulse) {
       damageStability(`${beacon.label} has no active route.`);
       return;
     }
-    pulses.push(new SignalPulse(rule.to, beacon, nextBeacon, level.pulseSpeed));
+    pulses.push(new SignalPulse(result.outputType, beacon, nextBeacon, level.pulseSpeed));
     return;
   }
 
