@@ -318,11 +318,16 @@ function checkWinOrLoss() {
       <div class="metric-box">Delivered: <strong>${delivered}/${level.targetDeliveries}</strong></div>
       <div class="metric-box">Energy Left: <strong>${energy}</strong></div>
     `;
+    const nextBtnLabel = level.id === 1 && LEVELS.length > 1 ? "Continue to Level 2" : "Play Again";
+    const winMsg =
+      level.id === 1
+        ? "All required γ signals reached TGT. Level 2 unlocked!"
+        : "All required γ signals reached TGT. All sectors cleared!";
     showOverlay(
       "SECTOR CLEARED",
       "TRANSMISSION COMPLETE",
-      "All required γ signals reached TGT. Level 2 unlocked!",
-      "Continue to Level 2",
+      winMsg,
+      nextBtnLabel,
       metricsHtml,
       true
     );
@@ -340,6 +345,13 @@ function checkWinOrLoss() {
     state = GAME_STATE.LOST;
     setStatus("Mission failed: OUT OF PULSES");
     showOverlay("MISSION FAILED", "OUT OF PULSES", "No pulses remain to complete the delivery.", "Retry Sector");
+    return;
+  }
+
+  if (energy <= 0 && pulses.length === 0 && !validateActiveRoute().valid) {
+    state = GAME_STATE.LOST;
+    setStatus("Mission failed: OUT OF ENERGY");
+    showOverlay("MISSION FAILED", "OUT OF ENERGY", "No energy remains to fix the invalid route.", "Retry Sector");
   }
 }
 
