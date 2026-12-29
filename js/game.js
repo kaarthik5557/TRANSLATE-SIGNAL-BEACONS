@@ -9,6 +9,7 @@ const hudLevel = document.getElementById("hud-level");
 const hudScore = document.getElementById("hud-score");
 const hudTime = document.getElementById("hud-time");
 const hudPulses = document.getElementById("hud-pulses");
+const hudEnergy = document.getElementById("hud-energy");
 const hudStability = document.getElementById("hud-stability");
 const hudBeacons = document.getElementById("hud-beacons");
 const hudDelivered = document.getElementById("hud-delivered");
@@ -49,6 +50,7 @@ let pulses = [];
 let score = 0;
 let timeLeft = 0;
 let pulsesLeft = 0;
+let energy = 0;
 let stability = 0;
 let delivered = 0;
 let lastFrameTime = 0;
@@ -105,6 +107,7 @@ function initLevel(levelIndex = 0) {
   score = 0;
   timeLeft = level.timeLimit;
   pulsesLeft = level.maxPulses;
+  energy = level.maxEnergy ?? 12;
   stability = level.maxStability;
   delivered = 0;
   state = GAME_STATE.PLAYING;
@@ -193,6 +196,9 @@ function updateHud() {
   hudScore.textContent = String(score);
   hudTime.textContent = formatTime(timeLeft);
   hudPulses.textContent = String(pulsesLeft);
+  hudEnergy.textContent = String(energy);
+  hudEnergy.classList.toggle("low", energy > 0 && energy <= 3);
+  hudEnergy.classList.toggle("empty", energy <= 0);
   hudStability.textContent = `${stability}/${level.maxStability}`;
   hudBeacons.textContent = `${countConnectedBeacons()}/${beacons.length}`;
   hudDelivered.textContent = `${delivered}/${level.targetDeliveries} γ`;
@@ -539,16 +545,7 @@ canvas.addEventListener("click", (event) => {
   for (const b of beacons) {
     if (Math.hypot(mx - b.x, my - b.y) <= b.radius + 8) {
       setSelectedBeacon(b);
-      if (b.type === "source") {
-        emitPulse();
-      } else if (b.type === "target") {
-        setStatus(b.getDetails());
-      } else {
-        const msg = b.interact();
-        const route = validateActiveRoute();
-        if (msg) setStatus(`${msg} ${route.reason}`);
-        updateHud();
-      }
+      interactWithBeacon(b);
       break;
     }
   }
@@ -576,17 +573,27 @@ function cycleSelectedBeacon(step) {
   setStatus(target.getDetails());
 }
 
-function activateSelectedBeacon() {
-  const selected = beacons.find((b) => b.selected);
-  if (!selected) return;
-  if (selected.type === "source") {
+function interactWithBeacon(beacon) {
+  if (!beacon) return;
+  if (beacon.type === "source") {
     emitPulse();
-  } else if (selected.type === "target") {
-    setStatus(selected.getDetails());
-  } else {
-    const msg = selected.interact();
+    return;
+  }
+  if (beacon.type === "target") {
+    setStatus(beacon.getDetails());
+    return;
+  }
+  if (energy <= 0) {
+    setStatus("Out of Energy! Cannot tune converter or switch route.");
+    updateHud();
+    return;
+  }
+  const msg = beacon.interact();
+  if (msg) {
+    energy -= 1;
     const route = validateActiveRoute();
-    if (msg) setStatus(`${msg} ${route.reason}`);
+    const lowWarn = energy === 0 ? " [ENERGY EXHAUSTED]" : energy <= 3 ? ` [LOW ENERGY: ${energy}]` : "";
+    setStatus(`${msg} ${route.reason}${lowWarn}`);
     updateHud();
   }
 }
@@ -616,30 +623,26 @@ window.addEventListener("keydown", (event) => {
   } else if (event.key === "ArrowLeft") {
     event.preventDefault();
     cycleSelectedBeacon(-1);
-  } else if (event.key === "Enter" || key === "e") {
+  } else if (key === "enter" || key === "e") {
     event.preventDefault();
-    activateSelectedBeacon();
+    const selected = beacons.find((b) => b.selected);
+    interactWithBeacon(selected);
   } else if (key === "1") {
-    setSelectedBeacon("RLY");
-    const msg = beaconMap.get("RLY")?.interact();
-    const route = validateActiveRoute();
-    if (msg) setStatus(`${msg} ${route.reason}`);
-    updateHud();
+    const b = beaconMap.get("RLY");
+    setSelectedBeacon(b);
+    interactWithBeacon(b);
   } else if (key === "2") {
-    setSelectedBeacon("CNV-A");
-    const msg = beaconMap.get("CNV-A")?.interact();
-    const route = validateActiveRoute();
-    if (msg) setStatus(`${msg} ${route.reason}`);
+    const b = beaconMap.get("CNV-A");
+    setSelectedBeacon(b);
+    interactWithBeacon(b);
   } else if (key === "3") {
-    setSelectedBeacon("CNV-B");
-    const msg = beaconMap.get("CNV-B")?.interact();
-    const route = validateActiveRoute();
-    if (msg) setStatus(`${msg} ${route.reason}`);
+    const b = beaconMap.get("CNV-B");
+    setSelectedBeacon(b);
+    interactWithBeacon(b);
   } else if (key === "4") {
-    setSelectedBeacon("CNV-C");
-    const msg = beaconMap.get("CNV-C")?.interact();
-    const route = validateActiveRoute();
-    if (msg) setStatus(`${msg} ${route.reason}`);
+    const b = beaconMap.get("CNV-C");
+    setSelectedBeacon(b);
+    interactWithBeacon(b);
   }
 });
 

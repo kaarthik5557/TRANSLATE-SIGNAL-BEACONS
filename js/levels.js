@@ -4,6 +4,7 @@ export const LEVELS = [
     name: "SECTOR 01 // FIRST RELAY",
     timeLimit: 90,
     maxPulses: 10,
+    maxEnergy: 12,
     maxStability: 3,
     targetDeliveries: 3,
     pulseSpeed: 210,

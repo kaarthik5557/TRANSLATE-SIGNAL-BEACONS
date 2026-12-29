@@ -96,6 +96,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.stat .value.low {
+  color: var(--beta);
+}
+
+.stat .value.empty {
+  color: var(--danger);
+}
+
 .stage-wrap {
   position: relative;
   display: flex;
