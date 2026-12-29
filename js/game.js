@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, GAME_STATE, SIGNAL_TYPES } from "./constants.js";
+import { CANVAS_HEIGHT, CANVAS_WIDTH, GAME_STATE, ROOM_BOUNDS, SIGNAL_TYPES, clampToRoom } from "./constants.js";
 import { Beacon, InterferenceZone, MovingBlocker, SignalPulse } from "./entities.js";
 import { LEVELS } from "./levels.js";
 
@@ -83,10 +83,19 @@ function startGame(levelIndex = 0) {
 
 function initLevel(levelIndex = 0) {
   level = LEVELS[levelIndex] || LEVELS[0];
-  beacons = level.beacons.map((b) => new Beacon(b));
+  beacons = level.beacons.map((b) => {
+    const pos = clampToRoom(b.x, b.y, 34);
+    return new Beacon({ ...b, x: pos.x, y: pos.y });
+  });
   beaconMap = new Map(beacons.map((b) => [b.id, b]));
-  interferenceZones = level.interferenceZones.map((z) => new InterferenceZone(z));
-  movingBlockers = level.movingBlockers.map((m) => new MovingBlocker(m));
+  interferenceZones = level.interferenceZones.map((z) => {
+    const pos = clampToRoom(z.x, z.y, z.radius + 8);
+    return new InterferenceZone({ ...z, x: pos.x, y: pos.y });
+  });
+  movingBlockers = level.movingBlockers.map((m) => {
+    const pos = clampToRoom(m.x, m.y, Math.max(m.width, m.height) / 2 + 8);
+    return new MovingBlocker({ ...m, x: pos.x, y: pos.y });
+  });
   pulses = [];
 
   score = 0;
@@ -326,6 +335,54 @@ function drawPaths() {
   }
 }
 
+function drawDeviceSlots() {
+  for (const b of beacons) {
+    if (b.type !== "converter" && b.type !== "relay") continue;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+    ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.roundRect(-34, -34, 68, 68, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawRoomBoundary() {
+  const { x, y, width, height } = ROOM_BOUNDS;
+  ctx.save();
+
+  // Playable interaction area frame
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.32)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, 12);
+  ctx.stroke();
+
+  // Corner brackets for visual clarity
+  const c = 14;
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+  ctx.lineWidth = 2.5;
+  const corners = [
+    [x, y, 1, 1],
+    [x + width, y, -1, 1],
+    [x, y + height, 1, -1],
+    [x + width, y + height, -1, -1],
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dx * c, cy);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx, cy + dy * c);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function draw() {
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
@@ -343,31 +400,41 @@ function draw() {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  // Subtle telemetry grid
+  // Subtle telemetry grid clipped to playable room bounds
   ctx.save();
-  ctx.strokeStyle = "rgba(30, 41, 59, 0.35)";
+  ctx.beginPath();
+  ctx.roundRect(ROOM_BOUNDS.x, ROOM_BOUNDS.y, ROOM_BOUNDS.width, ROOM_BOUNDS.height, 12);
+  ctx.clip();
+  ctx.strokeStyle = "rgba(30, 41, 59, 0.4)";
   ctx.lineWidth = 1;
-  for (let x = 0; x <= CANVAS_WIDTH; x += 40) {
+  for (let gx = ROOM_BOUNDS.x; gx <= ROOM_BOUNDS.x + ROOM_BOUNDS.width; gx += ROOM_BOUNDS.gridSize) {
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, CANVAS_HEIGHT);
+    ctx.moveTo(gx, ROOM_BOUNDS.y);
+    ctx.lineTo(gx, ROOM_BOUNDS.y + ROOM_BOUNDS.height);
     ctx.stroke();
   }
-  for (let y = 0; y <= CANVAS_HEIGHT; y += 40) {
+  for (let gy = ROOM_BOUNDS.y; gy <= ROOM_BOUNDS.y + ROOM_BOUNDS.height; gy += ROOM_BOUNDS.gridSize) {
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(CANVAS_WIDTH, y);
+    ctx.moveTo(ROOM_BOUNDS.x, gy);
+    ctx.lineTo(ROOM_BOUNDS.x + ROOM_BOUNDS.width, gy);
     ctx.stroke();
   }
   ctx.restore();
+
+  drawRoomBoundary();
 
   // Sector label
   ctx.save();
   ctx.fillStyle = "rgba(148, 163, 184, 0.9)";
   ctx.font = "700 12px Segoe UI, sans-serif";
-  ctx.fillText(level.name, 18, 26);
+  ctx.fillText(level.name, ROOM_BOUNDS.x, 27);
+  ctx.fillStyle = "rgba(100, 116, 139, 0.85)";
+  ctx.font = "600 11px Segoe UI, sans-serif";
+  ctx.textAlign = "right";
+  ctx.fillText("PLAYABLE PUZZLE ROOM", ROOM_BOUNDS.x + ROOM_BOUNDS.width, 27);
   ctx.restore();
 
+  drawDeviceSlots();
   drawPaths();
   for (const z of interferenceZones) z.draw(ctx);
   for (const m of movingBlockers) m.draw(ctx);

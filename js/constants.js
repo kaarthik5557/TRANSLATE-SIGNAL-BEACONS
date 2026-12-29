@@ -1,6 +1,25 @@
 export const CANVAS_WIDTH = 960;
 export const CANVAS_HEIGHT = 540;
 
+export const ROOM_BOUNDS = {
+  x: 36,
+  y: 44,
+  width: 888,
+  height: 452,
+  gridSize: 40,
+};
+
+export function clampToRoom(x, y, margin = 32) {
+  const minX = ROOM_BOUNDS.x + margin;
+  const maxX = ROOM_BOUNDS.x + ROOM_BOUNDS.width - margin;
+  const minY = ROOM_BOUNDS.y + margin;
+  const maxY = ROOM_BOUNDS.y + ROOM_BOUNDS.height - margin;
+  return {
+    x: Math.max(minX, Math.min(maxX, x)),
+    y: Math.max(minY, Math.min(maxY, y)),
+  };
+}
+
 export const GAME_STATE = {
   TITLE: "TITLE",
   PLAYING: "PLAYING",
