@@ -25,6 +25,49 @@
     <main class="stage-wrap">
       <canvas id="game-canvas" width="960" height="540" aria-label="Translate Signal Beacons Game"></canvas>
 
+      <div id="title-screen" class="overlay title-screen" role="dialog" aria-modal="true" aria-labelledby="title-heading">
+        <div class="overlay-card title-card">
+          <p class="overlay-kicker">G1745 // SIGNAL PUZZLE</p>
+          <h2 id="title-heading">Translate Signal Beacons</h2>
+          <p class="overlay-message">
+            Route pulses from <strong>SRC</strong> through relays and converters to deliver the required
+            <span class="sig sig-gamma">γ</span> signal to <strong>TGT</strong> while avoiding noise and blockers.
+          </p>
+
+          <div class="title-actions">
+            <button id="btn-play" class="btn-primary" type="button">Play</button>
+            <button id="btn-controls" class="btn-secondary" type="button">Controls</button>
+            <button id="btn-levels" class="btn-secondary" type="button">Level Select</button>
+          </div>
+
+          <div id="controls-panel" class="sub-panel hidden">
+            <p class="sub-title">Controls</p>
+            <ul class="controls-list">
+              <li><span>Click SRC / Space</span><span>Emit pulse</span></li>
+              <li><span>Click RLY/CNV or 1–4</span><span>Switch / Tune beacon</span></li>
+              <li><span>P</span><span>Pause / Resume</span></li>
+              <li><span>R</span><span>Restart level</span></li>
+            </ul>
+          </div>
+
+          <div id="levels-panel" class="sub-panel hidden">
+            <p class="sub-title">Select Sector</p>
+            <div class="level-grid">
+              <button id="btn-level-1" class="level-btn unlocked" type="button">
+                <span class="level-num">LEVEL 1</span>
+                <span class="level-name">First Relay</span>
+                <span class="level-badge available">AVAILABLE</span>
+              </button>
+              <button id="btn-level-2" class="level-btn locked" type="button" disabled>
+                <span class="level-num">LEVEL 2</span>
+                <span class="level-name">Dual Interference</span>
+                <span id="level-2-badge" class="level-badge locked-badge">🔒 LOCKED</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
         <div class="overlay-card">
           <p id="overlay-kicker" class="overlay-kicker">SECTOR STATUS</p>
@@ -33,6 +76,7 @@
           <div id="overlay-metrics" class="overlay-metrics"></div>
           <div class="overlay-actions">
             <button id="overlay-btn" class="btn-primary" type="button">Resume</button>
+            <button id="overlay-title-btn" class="btn-secondary" type="button">Title Screen</button>
           </div>
         </div>
       </div>

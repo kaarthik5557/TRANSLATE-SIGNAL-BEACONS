@@ -18,8 +18,20 @@ const overlayTitle = document.getElementById("overlay-title");
 const overlayMessage = document.getElementById("overlay-message");
 const overlayMetrics = document.getElementById("overlay-metrics");
 const overlayBtn = document.getElementById("overlay-btn");
+const overlayTitleBtn = document.getElementById("overlay-title-btn");
 
-let state = GAME_STATE.PLAYING;
+const titleScreen = document.getElementById("title-screen");
+const btnPlay = document.getElementById("btn-play");
+const btnControls = document.getElementById("btn-controls");
+const btnLevels = document.getElementById("btn-levels");
+const controlsPanel = document.getElementById("controls-panel");
+const levelsPanel = document.getElementById("levels-panel");
+const btnLevel1 = document.getElementById("btn-level-1");
+const btnLevel2 = document.getElementById("btn-level-2");
+const level2Badge = document.getElementById("level-2-badge");
+
+let state = GAME_STATE.TITLE;
+let level1Completed = localStorage.getItem("tsb_level1_done") === "true";
 let level = LEVELS[0];
 let beacons = [];
 let beaconMap = new Map();
@@ -35,8 +47,39 @@ let delivered = 0;
 let lastFrameTime = 0;
 let visualTime = 0;
 
+function updateLevelLockUI() {
+  if (level1Completed) {
+    btnLevel2.disabled = false;
+    btnLevel2.classList.remove("locked");
+    btnLevel2.classList.add("unlocked");
+    level2Badge.textContent = "AVAILABLE";
+    level2Badge.className = "level-badge available";
+  } else {
+    btnLevel2.disabled = true;
+    btnLevel2.classList.add("locked");
+    btnLevel2.classList.remove("unlocked");
+    level2Badge.textContent = "🔒 LOCKED";
+    level2Badge.className = "level-badge locked-badge";
+  }
+}
+
+function showTitleScreen() {
+  state = GAME_STATE.TITLE;
+  hideOverlay();
+  updateLevelLockUI();
+  controlsPanel.classList.add("hidden");
+  levelsPanel.classList.add("hidden");
+  titleScreen.classList.remove("hidden");
+  setStatus("Select Play or Level 1 to begin.");
+}
+
+function startGame(levelIndex = 0) {
+  titleScreen.classList.add("hidden");
+  initLevel(levelIndex);
+}
+
 function initLevel(levelIndex = 0) {
-  level = LEVELS[levelIndex];
+  level = LEVELS[levelIndex] || LEVELS[0];
   beacons = level.beacons.map((b) => new Beacon(b));
   beaconMap = new Map(beacons.map((b) => [b.id, b]));
   interferenceZones = level.interferenceZones.map((z) => new InterferenceZone(z));
@@ -128,9 +171,12 @@ function checkWinOrLoss() {
   if (delivered >= level.targetDeliveries) {
     score += Math.ceil(timeLeft) * 5;
     state = GAME_STATE.WON;
+    level1Completed = true;
+    localStorage.setItem("tsb_level1_done", "true");
+    updateLevelLockUI();
     updateHud();
-    setStatus("Sector cleared! All target signals delivered.");
-    showOverlay("SECTOR CLEARED", "TRANSMISSION COMPLETE", "All required γ signals reached TGT.", "Play Again");
+    setStatus("Sector cleared! Level 2 unlocked.");
+    showOverlay("SECTOR CLEARED", "TRANSMISSION COMPLETE", "All required γ signals reached TGT. Level 2 unlocked!", "Play Again");
     return;
   }
 
@@ -350,6 +396,7 @@ canvas.addEventListener("click", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
+  if (state === GAME_STATE.TITLE) return;
   const key = event.key.toLowerCase();
   if (key === "p") {
     togglePause();
@@ -387,5 +434,25 @@ overlayBtn.addEventListener("click", () => {
   }
 });
 
+overlayTitleBtn.addEventListener("click", () => {
+  showTitleScreen();
+});
+
+btnPlay.addEventListener("click", () => startGame(0));
+btnControls.addEventListener("click", () => {
+  levelsPanel.classList.add("hidden");
+  controlsPanel.classList.toggle("hidden");
+});
+btnLevels.addEventListener("click", () => {
+  controlsPanel.classList.add("hidden");
+  levelsPanel.classList.toggle("hidden");
+});
+btnLevel1.addEventListener("click", () => startGame(0));
+btnLevel2.addEventListener("click", () => {
+  if (!level1Completed) return;
+  startGame(0);
+});
+
 initLevel(0);
+showTitleScreen();
 requestAnimationFrame(loop);

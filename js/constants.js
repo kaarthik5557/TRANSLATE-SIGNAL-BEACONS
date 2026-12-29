@@ -2,6 +2,7 @@ export const CANVAS_WIDTH = 960;
 export const CANVAS_HEIGHT = 540;
 
 export const GAME_STATE = {
+  TITLE: "TITLE",
   PLAYING: "PLAYING",
   PAUSED: "PAUSED",
   WON: "WON",
