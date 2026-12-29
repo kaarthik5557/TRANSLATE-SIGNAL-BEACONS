@@ -22,6 +22,7 @@ const overlayTitle = document.getElementById("overlay-title");
 const overlayMessage = document.getElementById("overlay-message");
 const overlayMetrics = document.getElementById("overlay-metrics");
 const overlayBtn = document.getElementById("overlay-btn");
+const overlayReplayBtn = document.getElementById("overlay-replay-btn");
 const overlayTitleBtn = document.getElementById("overlay-title-btn");
 
 const titleScreen = document.getElementById("title-screen");
@@ -242,12 +243,13 @@ function updateHud() {
   hudDelivered.textContent = `${delivered}/${level.targetDeliveries} γ`;
 }
 
-function showOverlay(kicker, title, message, buttonLabel) {
+function showOverlay(kicker, title, message, buttonLabel, extraMetrics = null, showReplay = false) {
   overlayKicker.textContent = kicker;
   overlayTitle.textContent = title;
   overlayMessage.textContent = message;
   overlayBtn.textContent = buttonLabel;
-  overlayMetrics.innerHTML = `
+  overlayReplayBtn.classList.toggle("hidden", !showReplay);
+  overlayMetrics.innerHTML = extraMetrics || `
     <div class="metric-box">Score: <strong>${score}</strong></div>
     <div class="metric-box">Delivered: <strong>${delivered}/${level.targetDeliveries}</strong></div>
     <div class="metric-box">Time Left: <strong>${Math.ceil(timeLeft)}s</strong></div>
@@ -297,13 +299,29 @@ function checkWinOrLoss() {
 
   if (delivered >= level.targetDeliveries) {
     score += Math.ceil(timeLeft) * 5;
+    const timeTaken = Math.max(0, Math.round(level.timeLimit - timeLeft));
     state = GAME_STATE.WON;
-    level1Completed = true;
-    localStorage.setItem("tsb_level1_done", "true");
-    updateLevelLockUI();
+    if (level.id === 1) {
+      level1Completed = true;
+      localStorage.setItem("tsb_level1_done", "true");
+      updateLevelLockUI();
+    }
     updateHud();
-    setStatus("Sector cleared! Level 2 unlocked.");
-    showOverlay("SECTOR CLEARED", "TRANSMISSION COMPLETE", "All required γ signals reached TGT. Level 2 unlocked!", "Play Again");
+    setStatus(`Sector ${level.id} cleared in ${timeTaken}s! Level 2 unlocked.`);
+    const metricsHtml = `
+      <div class="metric-box">Score: <strong>${score}</strong></div>
+      <div class="metric-box">Time Taken: <strong>${timeTaken}s</strong></div>
+      <div class="metric-box">Delivered: <strong>${delivered}/${level.targetDeliveries}</strong></div>
+      <div class="metric-box">Energy Left: <strong>${energy}</strong></div>
+    `;
+    showOverlay(
+      "SECTOR CLEARED",
+      "TRANSMISSION COMPLETE",
+      "All required γ signals reached TGT. Level 2 unlocked!",
+      "Continue to Level 2",
+      metricsHtml,
+      true
+    );
     return;
   }
 
@@ -705,9 +723,15 @@ window.addEventListener("keydown", (event) => {
 overlayBtn.addEventListener("click", () => {
   if (state === GAME_STATE.PAUSED) {
     togglePause();
+  } else if (state === GAME_STATE.WON) {
+    startGame(level.id === 1 && LEVELS.length > 1 ? 1 : 0);
   } else {
-    initLevel(0);
+    initLevel(level.id - 1);
   }
+});
+
+overlayReplayBtn.addEventListener("click", () => {
+  initLevel(level.id - 1);
 });
 
 overlayTitleBtn.addEventListener("click", () => {
