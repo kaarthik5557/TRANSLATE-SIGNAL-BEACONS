@@ -129,8 +129,12 @@ function initLevel(levelIndex = 0) {
     setStatus(TUTORIAL_STEPS[0].text);
   } else {
     tutorialStep = -1;
-    setSelectedBeacon("CNV-B");
-    setStatus("Tune CNV-B to β→γ, then click SRC or press Space to emit.");
+    setSelectedBeacon(level.id === 2 ? "RLY" : "CNV-B");
+    setStatus(
+      level.id === 2
+        ? "Level 2: Plan RLY route & conversions (α→β→γ) with 6 Energy. Avoid NOISE/blocker!"
+        : "Tune CNV-B to β→γ, then click SRC or press Space to emit."
+    );
   }
   updateHud();
 }
@@ -750,7 +754,7 @@ btnLevels.addEventListener("click", () => {
 btnLevel1.addEventListener("click", () => startGame(0));
 btnLevel2.addEventListener("click", () => {
   if (!level1Completed) return;
-  startGame(0);
+  startGame(1);
 });
 
 btnEmit.addEventListener("click", () => emitPulse());
