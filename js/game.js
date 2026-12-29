@@ -32,6 +32,10 @@ const levelsPanel = document.getElementById("levels-panel");
 const btnLevel1 = document.getElementById("btn-level-1");
 const btnLevel2 = document.getElementById("btn-level-2");
 const level2Badge = document.getElementById("level-2-badge");
+const btnEmit = document.getElementById("btn-emit");
+const btnClear = document.getElementById("btn-clear");
+const btnPause = document.getElementById("btn-pause");
+const btnRestart = document.getElementById("btn-restart");
 
 let state = GAME_STATE.TITLE;
 let level1Completed = localStorage.getItem("tsb_level1_done") === "true";
@@ -550,7 +554,45 @@ canvas.addEventListener("click", (event) => {
   }
 });
 
+function resetRoute() {
+  if (state !== GAME_STATE.PLAYING) return;
+  pulses = [];
+  level.beacons.forEach((def, idx) => {
+    const b = beacons[idx];
+    if (!b) return;
+    b.activeRouteIndex = def.activeRouteIndex ?? 0;
+    b.ruleIndex = def.ruleIndex ?? 0;
+  });
+  setStatus("Route reset to defaults and active pulses cleared.");
+  updateHud();
+}
+
+function cycleSelectedBeacon(step) {
+  if (!beacons.length) return;
+  const currentIdx = beacons.findIndex((b) => b.selected);
+  const nextIdx = currentIdx === -1 ? 0 : (currentIdx + step + beacons.length) % beacons.length;
+  const target = beacons[nextIdx];
+  setSelectedBeacon(target);
+  setStatus(target.getDetails());
+}
+
+function activateSelectedBeacon() {
+  const selected = beacons.find((b) => b.selected);
+  if (!selected) return;
+  if (selected.type === "source") {
+    emitPulse();
+  } else if (selected.type === "target") {
+    setStatus(selected.getDetails());
+  } else {
+    const msg = selected.interact();
+    const route = validateActiveRoute();
+    if (msg) setStatus(`${msg} ${route.reason}`);
+    updateHud();
+  }
+}
+
 window.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (state === GAME_STATE.TITLE) return;
   const key = event.key.toLowerCase();
   if (key === "p") {
@@ -566,23 +608,38 @@ window.addEventListener("keydown", (event) => {
   if (event.code === "Space") {
     event.preventDefault();
     emitPulse();
+  } else if (key === "c") {
+    resetRoute();
+  } else if (event.key === "ArrowRight") {
+    event.preventDefault();
+    cycleSelectedBeacon(1);
+  } else if (event.key === "ArrowLeft") {
+    event.preventDefault();
+    cycleSelectedBeacon(-1);
+  } else if (event.key === "Enter" || key === "e") {
+    event.preventDefault();
+    activateSelectedBeacon();
   } else if (key === "1") {
     setSelectedBeacon("RLY");
     const msg = beaconMap.get("RLY")?.interact();
-    if (msg) setStatus(msg);
+    const route = validateActiveRoute();
+    if (msg) setStatus(`${msg} ${route.reason}`);
     updateHud();
   } else if (key === "2") {
     setSelectedBeacon("CNV-A");
     const msg = beaconMap.get("CNV-A")?.interact();
-    if (msg) setStatus(msg);
+    const route = validateActiveRoute();
+    if (msg) setStatus(`${msg} ${route.reason}`);
   } else if (key === "3") {
     setSelectedBeacon("CNV-B");
     const msg = beaconMap.get("CNV-B")?.interact();
-    if (msg) setStatus(msg);
+    const route = validateActiveRoute();
+    if (msg) setStatus(`${msg} ${route.reason}`);
   } else if (key === "4") {
     setSelectedBeacon("CNV-C");
     const msg = beaconMap.get("CNV-C")?.interact();
-    if (msg) setStatus(msg);
+    const route = validateActiveRoute();
+    if (msg) setStatus(`${msg} ${route.reason}`);
   }
 });
 
@@ -612,6 +669,11 @@ btnLevel2.addEventListener("click", () => {
   if (!level1Completed) return;
   startGame(0);
 });
+
+btnEmit.addEventListener("click", () => emitPulse());
+btnClear.addEventListener("click", () => resetRoute());
+btnPause.addEventListener("click", () => togglePause());
+btnRestart.addEventListener("click", () => initLevel(0));
 
 initLevel(0);
 showTitleScreen();

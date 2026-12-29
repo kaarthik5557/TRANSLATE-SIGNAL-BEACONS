@@ -417,8 +417,31 @@ body {
 }
 
 .controls-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: 0.76rem;
   white-space: nowrap;
+}
+
+.btn-mini {
+  background: rgba(15, 23, 42, 0.95);
+  color: var(--text);
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.1s ease;
+}
+
+.btn-mini:hover {
+  border-color: var(--accent);
+}
+
+.btn-mini:active {
+  transform: scale(0.96);
 }
 
 @media (max-width: 820px) {
