@@ -54,7 +54,7 @@ export const LEVELS = [
     name: "SECTOR 02 // DUAL INTERFERENCE",
     timeLimit: 90,
     maxPulses: 9,
-    maxEnergy: 6,
+    maxEnergy: 5,
     maxStability: 3,
     targetDeliveries: 3,
     pulseSpeed: 225,

@@ -132,7 +132,7 @@ function initLevel(levelIndex = 0) {
     setSelectedBeacon(level.id === 2 ? "RLY" : "CNV-B");
     setStatus(
       level.id === 2
-        ? "Level 2: Plan RLY route & conversions (α→β→γ) with 6 Energy. Avoid NOISE/blocker!"
+        ? "Level 2: Plan RLY route & conversions (α→β→γ) with 5 Energy. Avoid NOISE/blockers!"
         : "Tune CNV-B to β→γ, then click SRC or press Space to emit."
     );
   }
