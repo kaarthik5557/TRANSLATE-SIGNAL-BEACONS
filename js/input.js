@@ -76,7 +76,10 @@
           callbacks.onStart();
         } else if (state.mode === GAME_STATES.PLAYING) {
           callbacks.onEmit();
-        } else if (state.mode === GAME_STATES.WON || state.mode === GAME_STATES.LOST) {
+        } else if (
+          (state.mode === GAME_STATES.WON || state.mode === GAME_STATES.LOST) &&
+          performance.now() - state.endedAt >= 850
+        ) {
           callbacks.onRestart();
         }
         return;

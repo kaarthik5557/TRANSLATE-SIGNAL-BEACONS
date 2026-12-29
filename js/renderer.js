@@ -59,7 +59,7 @@
       // Subtle sector watermark in top-left of board
       ctx.save();
       ctx.font = '600 11px Consolas, "Courier New", monospace';
-      ctx.fillStyle = "rgba(148, 163, 184, 0.48)";
+      ctx.fillStyle = "rgba(203, 213, 225, 0.78)";
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       if (state.level) {

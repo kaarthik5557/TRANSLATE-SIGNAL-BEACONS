@@ -34,6 +34,7 @@
       hoveredBeaconId: null,
       statusMessage: "Ready to transmit.",
       loseReason: "",
+      endedAt: 0,
       lastOutcomeSummary: null
     };
 
@@ -70,6 +71,7 @@
     state.hoveredBeaconId = null;
     state.statusMessage = "Tune CNV-C to β→γ, then transmit.";
     state.loseReason = "";
+    state.endedAt = 0;
     state.lastOutcomeSummary = null;
   }
 

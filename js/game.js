@@ -21,8 +21,29 @@
 
   function createGame() {
     const canvas = document.getElementById("game-canvas");
+    const canvasFrame = canvas.parentElement;
+    const stageWrap = canvasFrame.parentElement;
     const state = State.createInitialState();
     const renderer = SignalBeacons.Renderer.createRenderer(canvas);
+
+    function fitCanvasFrame() {
+      const availW = stageWrap.clientWidth;
+      const availH = stageWrap.clientHeight;
+      if (availW <= 0 || availH <= 0) return;
+
+      const targetAspect =
+        SignalBeacons.Config.LOGICAL_WIDTH / SignalBeacons.Config.LOGICAL_HEIGHT;
+      let width = availW;
+      let height = width / targetAspect;
+
+      if (height > availH) {
+        height = availH;
+        width = height * targetAspect;
+      }
+
+      canvasFrame.style.width = Math.floor(width) + "px";
+      canvasFrame.style.height = Math.floor(height) + "px";
+    }
 
     // Cached DOM references
     const dom = {
@@ -158,6 +179,7 @@
     function endGame(won, reason) {
       state.mode = won ? GAME_STATES.WON : GAME_STATES.LOST;
       state.loseReason = won ? "" : reason;
+      state.endedAt = performance.now();
 
       if (won) {
         const pulseBonus = state.pulsesRemaining * SCORING.PULSE_LEFT_BONUS;
@@ -218,9 +240,10 @@
         const result = Entities.applyConversion(beacon, pulse.type);
         if (!result.converted) {
           pulse.alive = false;
-          triggerShake(4);
+          state.stability = Math.max(0, state.stability - 1);
+          triggerShake(5);
           state.effects.push(
-            Entities.createEffect(beacon.x, beacon.y - 18, COLORS.DANGER, "text", "NO RULE")
+            Entities.createEffect(beacon.x, beacon.y - 26, COLORS.DANGER, "text", "NO RULE")
           );
           state.effects.push(
             Entities.createEffect(beacon.x, beacon.y, COLORS.DANGER, "ring")
@@ -231,8 +254,11 @@
               result.rule.label +
               ") rejected " +
               SIGNAL_TYPES[pulse.type].symbol +
-              "."
+              ". Stability -1."
           );
+          if (state.stability <= 0) {
+            endGame(false, "STABILITY LOST");
+          }
           return;
         }
 
@@ -593,6 +619,8 @@
     }
 
     function start() {
+      fitCanvasFrame();
+      window.addEventListener("resize", fitCanvasFrame);
       wireControls();
       input.bind();
       syncHud();
@@ -608,6 +636,7 @@
       },
       destroy: function () {
         if (rafId !== null) window.cancelAnimationFrame(rafId);
+        window.removeEventListener("resize", fitCanvasFrame);
         input.unbind();
       }
     };
