@@ -204,9 +204,20 @@ export class SignalPulse {
     this.x = fromBeacon.x;
     this.y = fromBeacon.y;
     this.baseSpeed = baseSpeed;
+    this.currentSpeed = baseSpeed;
+    const dx = toBeacon.x - fromBeacon.x;
+    const dy = toBeacon.y - fromBeacon.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    this.direction = { x: dx / dist, y: dy / dist };
+    this.inInterference = false;
     this.progress = 0;
     this.radius = 8;
     this.alive = true;
+  }
+
+  stop() {
+    this.alive = false;
+    this.currentSpeed = 0;
   }
 
   update(dt, interferenceZones) {
@@ -216,12 +227,15 @@ export class SignalPulse {
     const dist = Math.hypot(dx, dy) || 1;
 
     let speed = this.baseSpeed;
+    this.inInterference = false;
     for (const zone of interferenceZones) {
       if (Math.hypot(this.x - zone.x, this.y - zone.y) <= zone.radius) {
         speed *= zone.speedMultiplier;
+        this.inInterference = true;
         break;
       }
     }
+    this.currentSpeed = speed;
 
     this.progress += (speed * dt) / dist;
     if (this.progress >= 1) {
@@ -251,9 +265,17 @@ export class SignalPulse {
     ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
     ctx.fillStyle = info.color;
     ctx.fill();
-    ctx.strokeStyle = "#f8fafc";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = this.inInterference ? "#ef4444" : "#f8fafc";
+    ctx.lineWidth = this.inInterference ? 2 : 1;
     ctx.stroke();
+
+    // Subtle directional nose indicator
+    const tipX = this.x + this.direction.x * (this.radius + 5);
+    const tipY = this.y + this.direction.y * (this.radius + 5);
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 2.2, 0, Math.PI * 2);
+    ctx.fillStyle = this.inInterference ? "#fca5a5" : "#e2e8f0";
+    ctx.fill();
 
     ctx.fillStyle = "#04111d";
     ctx.font = "800 10px Segoe UI, sans-serif";

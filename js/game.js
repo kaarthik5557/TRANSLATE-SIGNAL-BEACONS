@@ -241,24 +241,31 @@ function handlePulseArrival(pulse) {
 
   if (beacon.type === "relay") {
     const nextBeacon = beaconMap.get(beacon.getActiveNextId());
-    if (nextBeacon) {
-      pulses.push(new SignalPulse(pulse.signalType, beacon, nextBeacon, level.pulseSpeed));
+    if (!nextBeacon || !nextBeacon.active) {
+      pulse.stop();
+      damageStability(`${beacon.label} has no active route.`);
+      return;
     }
+    pulses.push(new SignalPulse(pulse.signalType, beacon, nextBeacon, level.pulseSpeed));
     return;
   }
 
   if (beacon.type === "converter") {
     const rule = beacon.getConversionRule();
     if (pulse.signalType !== rule.from) {
+      pulse.stop();
       damageStability(`${beacon.label} (${rule.label}) rejected ${SIGNAL_TYPES[pulse.signalType].symbol}.`);
       return;
     }
     score += 25;
     updateHud();
     const nextBeacon = beaconMap.get(beacon.getActiveNextId());
-    if (nextBeacon) {
-      pulses.push(new SignalPulse(rule.to, beacon, nextBeacon, level.pulseSpeed));
+    if (!nextBeacon || !nextBeacon.active) {
+      pulse.stop();
+      damageStability(`${beacon.label} has no active route.`);
+      return;
     }
+    pulses.push(new SignalPulse(rule.to, beacon, nextBeacon, level.pulseSpeed));
     return;
   }
 
