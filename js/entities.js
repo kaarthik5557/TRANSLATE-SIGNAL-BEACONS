@@ -428,6 +428,11 @@ export class MovingBlocker {
     );
     ctx.fill();
     ctx.stroke();
+
+    ctx.fillStyle = "rgba(252, 165, 165, 0.85)";
+    ctx.font = "700 9px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BLOCKER", this.x, this.y - this.height / 2 - 6);
     ctx.restore();
   }
 }

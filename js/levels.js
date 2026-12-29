@@ -136,6 +136,17 @@ export const LEVELS = [
         speed: 1.8,
         phase: 0,
       },
+      {
+        id: "BLK-2",
+        x: 775,
+        y: 270,
+        width: 14,
+        height: 58,
+        axis: "y",
+        range: 65,
+        speed: 1.35,
+        phase: 1.5,
+      },
     ],
   },
 ];
