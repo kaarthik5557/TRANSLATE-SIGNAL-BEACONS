@@ -37,6 +37,7 @@ const btnEmit = document.getElementById("btn-emit");
 const btnClear = document.getElementById("btn-clear");
 const btnPause = document.getElementById("btn-pause");
 const btnRestart = document.getElementById("btn-restart");
+const btnReplayTutorial = document.getElementById("btn-replay-tutorial");
 
 let state = GAME_STATE.TITLE;
 let level1Completed = localStorage.getItem("tsb_level1_done") === "true";
@@ -55,6 +56,14 @@ let stability = 0;
 let delivered = 0;
 let lastFrameTime = 0;
 let visualTime = 0;
+let tutorialStep = -1; // -1 = inactive, 0..3 = active steps in Level 1
+
+const TUTORIAL_STEPS = [
+  { targetId: "SRC", text: "Tutorial (1/4): Click SRC (or use Arrows) to inspect its α signal." },
+  { targetId: "CNV-B", text: "Tutorial (2/4): Select CNV-B to prepare the final conversion." },
+  { targetId: "CNV-B", text: "Tutorial (3/4): Tune CNV-B to β→γ (click CNV-B or press E/4)." },
+  { targetId: "SRC", text: "Tutorial (4/4): Press Space or click SRC/Emit to send γ to TGT!" },
+];
 
 function updateLevelLockUI() {
   if (level1Completed) {
@@ -113,8 +122,15 @@ function initLevel(levelIndex = 0) {
   state = GAME_STATE.PLAYING;
 
   hideOverlay();
-  setSelectedBeacon("CNV-B");
-  setStatus("Tune CNV-B to β→γ, then click SRC or press Space to emit.");
+  if (level.id === 1 && tutorialStep !== -2) {
+    tutorialStep = 0;
+    setSelectedBeacon(null);
+    setStatus(TUTORIAL_STEPS[0].text);
+  } else {
+    tutorialStep = -1;
+    setSelectedBeacon("CNV-B");
+    setStatus("Tune CNV-B to β→γ, then click SRC or press Space to emit.");
+  }
   updateHud();
 }
 
@@ -175,6 +191,28 @@ function countConnectedBeacons() {
     current = nextId ? beaconMap.get(nextId) : null;
   }
   return visited.size;
+}
+
+function advanceTutorial(action, beacon) {
+  if (tutorialStep < 0 || tutorialStep >= TUTORIAL_STEPS.length) return;
+  if (tutorialStep === 0 && action === "select" && beacon?.id === "SRC") {
+    tutorialStep = 1;
+    setStatus(TUTORIAL_STEPS[1].text);
+  } else if (tutorialStep === 1 && action === "select" && beacon?.id === "CNV-B") {
+    tutorialStep = 2;
+    setStatus(TUTORIAL_STEPS[2].text);
+  } else if (
+    tutorialStep === 2 &&
+    action === "interact" &&
+    beacon?.id === "CNV-B" &&
+    beacon.getConversionRule().label === "β→γ"
+  ) {
+    tutorialStep = 3;
+    setStatus(TUTORIAL_STEPS[3].text);
+  } else if (tutorialStep === 3 && action === "emit") {
+    tutorialStep = -1;
+    setStatus("Tutorial complete! Deliver 3 γ signals to TGT.");
+  }
 }
 
 function setSelectedBeacon(beaconOrLabel) {
@@ -238,6 +276,7 @@ function emitPulse() {
   pulses.push(new SignalPulse(src.signalType, src, nextBeacon, level.pulseSpeed));
   setSelectedBeacon("SRC");
   setStatus(`Emitted ${SIGNAL_TYPES[src.signalType].symbol} pulse from SRC.`);
+  advanceTutorial("emit", src);
   updateHud();
 }
 
@@ -511,6 +550,21 @@ function draw() {
   for (const m of movingBlockers) m.draw(ctx);
   for (const b of beacons) b.draw(ctx);
   for (const p of pulses) p.draw(ctx);
+
+  // Tutorial highlight ring
+  if (tutorialStep >= 0 && tutorialStep < TUTORIAL_STEPS.length) {
+    const target = beaconMap.get(TUTORIAL_STEPS[tutorialStep].targetId);
+    if (target) {
+      const pulseR = target.radius + 15 + Math.sin(visualTime * 5) * 3;
+      ctx.save();
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 }
 
 function loop(timestamp) {
@@ -545,6 +599,7 @@ canvas.addEventListener("click", (event) => {
   for (const b of beacons) {
     if (Math.hypot(mx - b.x, my - b.y) <= b.radius + 8) {
       setSelectedBeacon(b);
+      advanceTutorial("select", b);
       interactWithBeacon(b);
       break;
     }
@@ -594,6 +649,7 @@ function interactWithBeacon(beacon) {
     const route = validateActiveRoute();
     const lowWarn = energy === 0 ? " [ENERGY EXHAUSTED]" : energy <= 3 ? ` [LOW ENERGY: ${energy}]` : "";
     setStatus(`${msg} ${route.reason}${lowWarn}`);
+    advanceTutorial("interact", beacon);
     updateHud();
   }
 }
@@ -677,6 +733,10 @@ btnEmit.addEventListener("click", () => emitPulse());
 btnClear.addEventListener("click", () => resetRoute());
 btnPause.addEventListener("click", () => togglePause());
 btnRestart.addEventListener("click", () => initLevel(0));
+btnReplayTutorial.addEventListener("click", () => {
+  tutorialStep = 0;
+  startGame(0);
+});
 
 initLevel(0);
 showTitleScreen();
