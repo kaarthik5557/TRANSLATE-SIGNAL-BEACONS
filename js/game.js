@@ -5,11 +5,14 @@ import { LEVELS } from "./levels.js";
 const canvas = document.getElementById("game-canvas");
 const ctx = canvas.getContext("2d");
 
+const hudLevel = document.getElementById("hud-level");
 const hudScore = document.getElementById("hud-score");
 const hudTime = document.getElementById("hud-time");
 const hudPulses = document.getElementById("hud-pulses");
 const hudStability = document.getElementById("hud-stability");
+const hudBeacons = document.getElementById("hud-beacons");
 const hudDelivered = document.getElementById("hud-delivered");
+const selectedBeaconEl = document.getElementById("selected-beacon");
 const statusText = document.getElementById("status-text");
 
 const overlay = document.getElementById("overlay");
@@ -94,6 +97,7 @@ function initLevel(levelIndex = 0) {
   state = GAME_STATE.PLAYING;
 
   hideOverlay();
+  setSelectedBeacon("CNV-C");
   setStatus("Tune CNV-C to β→γ, then click SRC or press Space to emit.");
   updateHud();
 }
@@ -109,12 +113,29 @@ function formatTime(seconds) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function countConnectedBeacons() {
+  const visited = new Set();
+  let current = beaconMap.get("SRC");
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    const nextId = current.getActiveNextId();
+    current = nextId ? beaconMap.get(nextId) : null;
+  }
+  return visited.size;
+}
+
+function setSelectedBeacon(label) {
+  selectedBeaconEl.textContent = label || "NONE";
+}
+
 function updateHud() {
+  hudLevel.textContent = String(level.id);
   hudScore.textContent = String(score);
   hudTime.textContent = formatTime(timeLeft);
   hudPulses.textContent = String(pulsesLeft);
   hudStability.textContent = `${stability}/${level.maxStability}`;
-  hudDelivered.textContent = `${delivered}/${level.targetDeliveries}`;
+  hudBeacons.textContent = `${countConnectedBeacons()}/${beacons.length}`;
+  hudDelivered.textContent = `${delivered}/${level.targetDeliveries} γ`;
 }
 
 function showOverlay(kicker, title, message, buttonLabel) {
@@ -149,6 +170,7 @@ function emitPulse() {
   pulsesLeft -= 1;
   src.pulseFlash = 1;
   pulses.push(new SignalPulse(src.signalType, src, nextBeacon, level.pulseSpeed));
+  setSelectedBeacon("SRC");
   setStatus(`Emitted ${SIGNAL_TYPES[src.signalType].symbol} pulse from SRC.`);
   updateHud();
 }
@@ -384,11 +406,13 @@ canvas.addEventListener("click", (event) => {
 
   for (const b of beacons) {
     if (Math.hypot(mx - b.x, my - b.y) <= b.radius + 8) {
+      setSelectedBeacon(b.label);
       if (b.type === "source") {
         emitPulse();
       } else {
         const msg = b.interact();
         if (msg) setStatus(msg);
+        updateHud();
       }
       break;
     }
@@ -412,15 +436,20 @@ window.addEventListener("keydown", (event) => {
     event.preventDefault();
     emitPulse();
   } else if (key === "1") {
+    setSelectedBeacon("RLY");
     const msg = beaconMap.get("RLY")?.interact();
     if (msg) setStatus(msg);
+    updateHud();
   } else if (key === "2") {
+    setSelectedBeacon("CNV-A");
     const msg = beaconMap.get("CNV-A")?.interact();
     if (msg) setStatus(msg);
   } else if (key === "3") {
+    setSelectedBeacon("CNV-B");
     const msg = beaconMap.get("CNV-B")?.interact();
     if (msg) setStatus(msg);
   } else if (key === "4") {
+    setSelectedBeacon("CNV-C");
     const msg = beaconMap.get("CNV-C")?.interact();
     if (msg) setStatus(msg);
   }
