@@ -328,7 +328,10 @@ function update(dt) {
 
   const survivingPulses = [];
   for (const p of pulses) {
-    p.update(dt, interferenceZones);
+    const enteredZone = p.update(dt, interferenceZones);
+    if (enteredZone) {
+      setStatus(`Signal disrupted by ${enteredZone.label} (${Math.round(enteredZone.speedMultiplier * 100)}% speed).`);
+    }
 
     let blocked = false;
     for (const m of movingBlockers) {

@@ -250,11 +250,14 @@ export class SignalPulse {
     const dist = Math.hypot(dx, dy) || 1;
 
     let speed = this.baseSpeed;
+    const wasInInterference = this.inInterference;
     this.inInterference = false;
+    let enteredZone = null;
     for (const zone of interferenceZones) {
       if (Math.hypot(this.x - zone.x, this.y - zone.y) <= zone.radius) {
         speed *= zone.speedMultiplier;
         this.inInterference = true;
+        if (!wasInInterference) enteredZone = zone;
         break;
       }
     }
@@ -269,6 +272,7 @@ export class SignalPulse {
       this.x = this.fromBeacon.x + dx * this.progress;
       this.y = this.fromBeacon.y + dy * this.progress;
     }
+    return enteredZone;
   }
 
   draw(ctx) {
@@ -351,6 +355,9 @@ export class InterferenceZone {
     ctx.font = "700 10px Segoe UI, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(this.label, this.x, this.y - this.radius - 7);
+    ctx.fillStyle = "rgba(252, 165, 165, 0.75)";
+    ctx.font = "600 9px Segoe UI, sans-serif";
+    ctx.fillText(`${Math.round(this.speedMultiplier * 100)}% SPD`, this.x, this.y + 3);
     ctx.restore();
   }
 }
