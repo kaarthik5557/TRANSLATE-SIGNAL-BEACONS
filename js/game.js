@@ -113,8 +113,8 @@ function initLevel(levelIndex = 0) {
   state = GAME_STATE.PLAYING;
 
   hideOverlay();
-  setSelectedBeacon("CNV-C");
-  setStatus("Tune CNV-C to β→γ, then click SRC or press Space to emit.");
+  setSelectedBeacon("CNV-B");
+  setStatus("Tune CNV-B to β→γ, then click SRC or press Space to emit.");
   updateHud();
 }
 
